@@ -1,0 +1,6 @@
+[project]
+name = "dirsize-cli"
+version = "0.1.0"
+description = "Report total sizes of immediate child directories."
+authors = [{ name = "Marek Kowalski" }]
+requires-python = ">=3.10"
