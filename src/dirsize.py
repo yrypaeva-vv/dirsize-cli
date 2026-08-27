@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import argparse
+import sys
 from pathlib import Path
 
 UNITS = ("B", "KiB", "MiB", "GiB", "TiB")
@@ -53,3 +55,53 @@ def child_directory_sizes(root: Path) -> list[tuple[str, int]]:
         rows.append((child.name, directory_size(child)))
     rows.sort(key=lambda item: (-item[1], item[0]))
     return rows
+
+
+def format_row(name: str, size: int, human: bool) -> str:
+    shown = human_size(size) if human else str(size)
+    return f"{name}\t{shown}"
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="dirsize",
+        description="Print total sizes of immediate child directories.",
+    )
+    parser.add_argument("path", nargs="?", default=".", help="directory to inspect")
+    parser.add_argument(
+        "--human",
+        action="store_true",
+        help="show sizes with binary units",
+    )
+    parser.add_argument(
+        "--sort",
+        choices=("size", "name"),
+        default="size",
+        help="sort rows by size descending or by name",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = build_parser().parse_args(argv)
+    root = Path(args.path)
+    if not root.exists():
+        print(f"dirsize: no such path: {root}", file=sys.stderr)
+        return 2
+    if not root.is_dir():
+        print(f"dirsize: not a directory: {root}", file=sys.stderr)
+        return 2
+    try:
+        rows = child_directory_sizes(root)
+    except OSError as exc:
+        print(f"dirsize: {exc}", file=sys.stderr)
+        return 2
+    if args.sort == "name":
+        rows.sort(key=lambda item: item[0])
+    for name, size in rows:
+        print(format_row(name, size, args.human))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
